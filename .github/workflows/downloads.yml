@@ -1,0 +1,65 @@
+name: Track installer downloads
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'HOWL-*-universal.pkg'
+      - '.github/workflows/downloads.yml'
+  workflow_dispatch:
+  schedule:
+    - cron: '20 6 * * *'
+permissions:
+  contents: write
+concurrency:
+  group: howl-download-releases
+  cancel-in-progress: false
+jobs:
+  releases:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Register versioned installer assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: andyCDN/howl-plugin
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          packages=(HOWL-*-universal.pkg)
+          test "${#packages[@]}" -gt 0
+          for package in "${packages[@]}"; do
+            version="${package#HOWL-}"
+            version="${version%-universal.pkg}"
+            [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            tag="v$version"
+            if gh release view "$tag" >/dev/null 2>&1; then
+              asset="$(gh release view "$tag" --json assets --jq ".assets[] | select(.name == \"$package\") | .name")"
+              if [[ -z "$asset" ]]; then
+                gh release upload "$tag" "$package"
+              fi
+            else
+              gh release create "$tag" "$package" --target "$GITHUB_SHA" --title "HOWL $version" --notes "Experimental macOS beta (AU and VST3, Apple Silicon and Intel). Ad-hoc signed, not Apple-notarized. See https://andycdn.github.io/howl-plugin/ for instructions." --prerelease
+            fi
+            # Never overwrite existing assets: their download counters are cumulative.
+            digest="$(gh api "repos/$GH_REPO/releases/tags/$tag" --jq ".assets[] | select(.name == \"$package\") | .digest // empty")"
+            if [[ -n "$digest" ]]; then
+              test "$digest" = "sha256:$(sha256sum "$package" | cut -d' ' -f1)"
+            fi
+          done
+      - name: Record download statistics
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: andyCDN/howl-plugin
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[] | .tag_name as $v | .assets[] | select(.name | test("^HOWL-[0-9]+\\.[0-9]+\\.[0-9]+-universal\\.pkg$")) | [$v, .download_count] | @tsv' > /tmp/counts.tsv
+          {
+            echo "## HOWL downloads — $(date -u +%F)"
+            echo
+            echo '| Version | Downloads |'
+            echo '|---|---:|'
+            awk -F '\t' '{printf "| %s | %s |\n",$1,$2; total+=$2} END {printf "| **Total** | **%d** |\n",total}' /tmp/counts.tsv
+            echo
+            echo 'Release asset downloads, not unique users or installations. Earlier static-file downloads are not included.'
+          } >> "$GITHUB_STEP_SUMMARY"
