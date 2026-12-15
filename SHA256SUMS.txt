@@ -1,1 +1,1 @@
-b50a73c65b8656f60710fb5135ad487ed25cd7808b39d5bcfeaf0dbb2dddd3af  HOWL-0.7.1-universal.pkg
+08a456dc4db1432f7e9a1a510872ee8b95bfed101f258518714d1a4bad8d0d3a  HOWL-0.7.1-universal.pkg
