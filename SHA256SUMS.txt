@@ -1,2 +1,2 @@
-0d1e4dd4b56d99616afa7c670de07db8cbd774014edf5050f759cc0a196e6461  HOWL-0.9.0-universal.pkg
-bd53e95f84b5f1b7c39af02d4ce00a9e3b25aeb6c35daf4842e3f8d3d0cb0853  HOWL-0.9.0-windows-x64.exe
+f12631b4f4ff1608bdc2cd3ffcd09a31ec696b560601a638c942f243a478c619  HOWL-0.9.1-universal.pkg
+91307281c1460a01adfeab80ad24f87cabd88722ea8f108e8e7b8cfa80d8c32b  HOWL-0.9.1-windows-x64.exe
