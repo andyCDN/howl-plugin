@@ -53,14 +53,14 @@ jobs:
           GH_REPO: andyCDN/howl-plugin
         run: |
           set -euo pipefail
-          gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[] | .tag_name as $v | .assets[] | select(.name | test("^HOWL-[0-9]+\\.[0-9]+\\.[0-9]+-universal\\.pkg$")) | [$v, .download_count] | @tsv' > /tmp/counts.tsv
+          gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft == false) | .tag_name as $v | .assets[] | select(.name | test("^HOWL-[0-9]+\\.[0-9]+\\.[0-9]+-(universal\\.pkg|windows-x64\\.exe)$")) | [$v, (if (.name | endswith(".pkg")) then "macOS" else "Windows x64" end), .download_count] | @tsv' > /tmp/counts.tsv
           cat /tmp/counts.tsv
           {
             echo "## HOWL downloads — $(date -u +%F)"
             echo
-            echo '| Version | Downloads |'
-            echo '|---|---:|'
-            awk -F '\t' '{printf "| %s | %s |\n",$1,$2; total+=$2} END {printf "| **Total** | **%d** |\n",total}' /tmp/counts.tsv
+            echo '| Version | Platform | Downloads |'
+            echo '|---|---|---:|'
+            awk -F '\t' '{printf "| %s | %s | %s |\n",$1,$2,$3; total+=$3} END {printf "| **Total** | | **%d** |\n",total}' /tmp/counts.tsv
             echo
             echo 'Release asset downloads, not unique users or installations. Earlier static-file downloads are not included.'
           } >> "$GITHUB_STEP_SUMMARY"
